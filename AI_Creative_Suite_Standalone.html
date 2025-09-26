@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Creative Suite</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Space Grotesk', sans-serif; 
+            background-color: #030712;
+            color: #e5e7eb;
+            overflow-x: hidden;
+        }
+        .bg-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(to right, rgba(20, 184, 166, 0.1) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(20, 184, 166, 0.1) 1px, transparent 1px);
+            background-size: 40px 40px;
+            z-index: -1;
+            animation: pan-grid 60s linear infinite;
+        }
+        .bg-glow {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            width: 800px;
+            height: 800px;
+            background: radial-gradient(circle, rgba(20, 184, 166, 0.15) 0%, rgba(3, 7, 18, 0) 60%);
+            transform: translate(-50%, -50%);
+            z-index: -2;
+            animation: pulse-glow 10s ease-in-out infinite;
+        }
+        @keyframes pan-grid {
+            0% { background-position: 0 0; }
+            100% { background-position: 40px 40px; }
+        }
+        @keyframes pulse-glow {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.7; }
+            50% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+        }
+
+        .futuristic-btn {
+            position: relative;
+            clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+            transition: all 0.3s ease;
+        }
+        .futuristic-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, rgba(20, 184, 166, 0.5), rgba(20, 184, 166, 0.2));
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: -1;
+        }
+        .futuristic-btn:hover::before {
+            opacity: 1;
+        }
+
+        .upload-box { border: 2px dashed #374151; transition: all 0.3s ease; background-color: rgba(17, 24, 39, 0.8); backdrop-filter: blur(10px); }
+        .upload-box:hover { border-color: #0d9488; background-color: rgba(31, 41, 55, 0.8); }
+        .spinner { border: 4px solid rgba(255, 255, 255, 0.2); width: 48px; height: 48px; border-radius: 50%; border-left-color: #14b8a6; animation: spin 1s ease infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .modal-backdrop { z-index: 50; transition: opacity 0.3s ease; backdrop-filter: blur(8px); }
+        .modal-content { background-color: rgba(17, 24, 39, 0.9); border: 1px solid #374151; box-shadow: 0 0 30px rgba(20, 184, 166, 0.2); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%); transform: scale(0.95); transition: transform 0.3s ease; }
+        .modal-backdrop:not(.hidden) .modal-content { transform: scale(1); }
+        .result-image-container { position: relative; background-color: #1f2937; width: 100%; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 15px), calc(100% - 15px) 100%, 0 100%); }
+        .result-image-container img { cursor: pointer; }
+        .product-preview-item { position: relative; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%); }
+        .product-preview-item .remove-btn { position: absolute; top: 0; right: 0; background-color: #ef4444; color: white; width: 1.5rem; height: 1.5rem; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.2s; clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%); }
+        .product-preview-item .remove-btn:hover { transform: scale(1.1); }
+        #toast-notification { position: fixed; top: 20px; right: 20px; background-color: #14b8a6; color: #030712; padding: 1rem 1.5rem; box-shadow: 0 0 20px rgba(20, 184, 166, 0.3); transform: translateX(120%); transition: transform 0.5s ease-in-out; z-index: 100; clip-path: polygon(0 0, calc(100% - 15px) 0, 100% 15px, 100% 100%, 0 100%); }
+        #toast-notification.show { transform: translateX(0); }
+        .mode-card { background-color: rgba(17, 24, 39, 0.8); border: 1px solid #374151; transition: all 0.3s ease; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%); }
+        .mode-card:hover { transform: translateY(-8px); border-color: #14b8a6; box-shadow: 0 0 25px rgba(20, 184, 166, 0.3); }
+
+        .app-screen { animation: fadeIn 0.5s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="text-gray-200">
+    <div class="bg-grid"></div>
+    <div class="bg-glow"></div>
+
+    <div class="container mx-auto p-4 md:p-8 max-w-7xl">
+        
+        <header class="text-center mb-10">
+            <h1 class="text-4xl md:text-5xl font-bold text-white tracking-wider uppercase">AI Creative Suite</h1>
+            <p class="text-teal-400 mt-2 text-lg">// Buat konten promosi masa depan Anda //</p>
+        </header>
+
+        <!-- Home Screen -->
+        <main id="home-screen" class="w-full">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Card 1: Virtual Try-On -->
+                <div id="select-try-on" class="mode-card p-8 text-center cursor-pointer">
+                    <svg class="mx-auto h-16 w-16 text-teal-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 8.25H7.5a2.25 2.25 0 0 0-2.25 2.25v9a2.25 2.25 0 0 0 2.25 2.25h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25H15M9 12l3 3m0 0 3-3m-3 3V2.25" /></svg>
+                    <h2 class="text-2xl font-bold mt-4 text-white uppercase tracking-wider">Virtual Try-On</h2>
+                    <p class="text-gray-400 mt-2">Ciptakan foto OOTD sempurna dengan memadupadankan pakaian pada model digital Anda.</p>
+                </div>
+                <!-- Card 2: Product Photoshoot -->
+                <div id="select-product-shoot" class="mode-card p-8 text-center cursor-pointer">
+                    <svg class="mx-auto h-16 w-16 text-teal-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25m-9-5.25v9l9 5.25m0-9v9" /></svg>
+                    <h2 class="text-2xl font-bold mt-4 text-white uppercase tracking-wider">Photoshoot Produk</h2>
+                    <p class="text-gray-400 mt-2">Hasilkan foto produk estetik tanpa model, lengkap dengan properti dan bayangan realistis.</p>
+                </div>
+                <!-- Card 3: Cosmetic Applicator -->
+                <div id="select-cosmetic" class="mode-card p-8 text-center cursor-pointer">
+                     <svg class="mx-auto h-16 w-16 text-teal-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 0 0-.182.557l1.285 5.385a.562.562 0 0 1-.84.61l-4.725-2.885a.563.563 0 0 0-.586 0L6.982 20.54a.562.562 0 0 1-.84-.61l1.285-5.386a.562.562 0 0 0-.182-.557l-4.204-3.602a.563.563 0 0 1 .321-.988l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z" /></svg>
+                    <h2 class="text-2xl font-bold mt-4 text-white uppercase tracking-wider">Aplikator Kosmetik</h2>
+                    <p class="text-gray-400 mt-2">Visualisasikan model Anda memakai produk kosmetik dengan berbagai angle close-up.</p>
+                </div>
+            </div>
+        </main>
+        
+        <!-- App Screens (Initially Hidden) -->
+        <div id="app-screens" class="hidden">
+            <button id="back-to-home" class="mb-6 inline-flex items-center gap-2 text-teal-400 hover:text-teal-300 font-semibold futuristic-btn px-4 py-2 bg-gray-800 border border-gray-700 hover:border-teal-500">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clip-rule="evenodd" /></svg>
+                Menu Utama
+            </button>
+            <!-- All generator UIs will be injected here by JS -->
+        </div>
+
+    </div>
+
+    <footer class="text-center py-8 text-gray-500 text-sm tracking-widest">
+        <p>@Apay|2025|AI Studio</p>
+    </footer>
+
+    <!-- Modals and Toast -->
+    <div id="error-modal" class="fixed inset-0 bg-black/60 flex items-center justify-center p-4 modal-backdrop hidden"><div class="modal-content p-6 rounded-lg max-w-sm w-full"><h3 class="text-xl font-bold text-red-500 mb-4 uppercase">Error</h3><p id="error-message" class="text-gray-300 mb-6">Maaf, gagal membuat gambar.</p><button id="close-modal-btn" class="futuristic-btn w-full bg-red-600 text-white font-bold py-2 px-6 hover:bg-red-500">Tutup</button></div></div>
+    <div id="confirm-modal" class="fixed inset-0 bg-black/60 flex items-center justify-center p-4 modal-backdrop hidden"><div class="modal-content p-6 rounded-lg max-w-sm w-full"><h3 id="confirm-title" class="text-xl font-bold text-yellow-400 mb-4 uppercase">Konfirmasi</h3><p id="confirm-message" class="text-gray-300 mb-6">Apakah Anda yakin?</p><div class="flex justify-center gap-4"><button id="confirm-cancel-btn" class="futuristic-btn flex-1 bg-gray-600 text-white font-bold py-2 px-6 hover:bg-gray-500">Batal</button><button id="confirm-ok-btn" class="futuristic-btn flex-1 bg-red-600 text-white font-bold py-2 px-6 hover:bg-red-500">Ya</button></div></div></div>
+    <div id="preview-modal" class="fixed inset-0 bg-black/80 flex items-center justify-center p-4 modal-backdrop hidden cursor-pointer"><div class="p-4 w-full h-full flex items-center justify-center"><img id="preview-image" src="" class="max-w-5xl max-h-[90vh] object-contain rounded-lg shadow-2xl"><button id="close-preview-btn" class="absolute top-4 right-4 text-white bg-black/50 rounded-full p-2 cursor-pointer"><svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg></button></div></div>
+    <div id="toast-notification">Pesan Notifikasi</div>
+    
+    <!-- TEMPLATES FOR APP SCREENS -->
+    <template id="try-on-template">
+        <div class="bg-gray-900/80 backdrop-blur-sm p-6 rounded-2xl shadow-2xl border border-gray-700">
+            <h2 class="text-2xl font-bold text-center mb-6 uppercase tracking-wider">Virtual Try-On (OOTD)</h2>
+            <div class="grid grid-cols-1 lg:grid-cols-5 gap-8">
+                <div class="lg:col-span-2 flex flex-col gap-6">
+                    <div>
+                        <h3 class="text-lg font-semibold mb-3 text-teal-400">// 1. Muat Model</h3>
+                        <div class="upload-box aspect-square p-4 rounded-lg text-center cursor-pointer flex items-center justify-center">
+                            <input type="file" class="person-image-input hidden" accept="image/*">
+                            <div class="person-preview-container hidden w-full h-full"><img class="person-preview w-full h-full object-contain rounded-md" alt="Pratinau Model"></div>
+                            <div class="person-placeholder text-gray-400">
+                                <svg class="mx-auto h-12 w-12" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" /></svg>
+                                <p class="mt-2 text-sm">Klik untuk memilih foto</p>
+                            </div>
+                        </div>
+                        <div class="model-controls mt-2 space-y-2">
+                             <p class="saved-model-status hidden text-sm text-teal-400 text-center font-medium">Model tersimpan aktif.</p>
+                             <button class="save-model-btn hidden w-full futuristic-btn bg-green-600 text-white font-semibold py-2 px-4 hover:bg-green-500">Simpan Model</button>
+                             <button class="clear-model-btn hidden w-full futuristic-btn bg-red-600 text-white font-semibold py-2 px-4 hover:bg-red-500">Ganti Model</button>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-semibold mb-3 text-teal-400">// 2. Pilih Bentuk Tubuh</h3>
+                        <div class="space-y-2">
+                            <label class="flex items-center p-3 bg-gray-800 rounded-lg border border-gray-700 cursor-pointer futuristic-btn"><input type="radio" name="body-type" value="a slim body type (around 40-50kg)" class="h-4 w-4 text-teal-500 bg-gray-700 border-gray-600 focus:ring-teal-500"><span class="ml-3 text-sm">Kurus (40-50kg)</span></label>
+                            <label class="flex items-center p-3 bg-gray-800 rounded-lg border border-gray-700 cursor-pointer futuristic-btn"><input type="radio" name="body-type" value="an ideal/average body type (around 50-70kg)" class="h-4 w-4 text-teal-500 bg-gray-700 border-gray-600 focus:ring-teal-500" checked><span class="ml-3 text-sm">Ideal (50-70kg)</span></label>
+                            <label class="flex items-center p-3 bg-gray-800 rounded-lg border border-gray-700 cursor-pointer futuristic-btn"><input type="radio" name="body-type" value="a plus-size body type (around 70-100kg)" class="h-4 w-4 text-teal-500 bg-gray-700 border-gray-600 focus:ring-teal-500"><span class="ml-3 text-sm">Gendut (70-100kg)</span></label>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-semibold mb-3 text-teal-400">// 3. Muat Pakaian</h3>
+                        <div class="product-previews-grid grid grid-cols-3 gap-4 mb-4"></div>
+                        <input type="file" class="product-image-input hidden" accept="image/*" multiple>
+                        <button class="add-product-btn w-full futuristic-btn bg-gray-700 text-gray-300 font-semibold py-2 px-4 border border-gray-500 hover:border-teal-500">Tambah Item</button>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-semibold mb-3 text-teal-400">// 4. Deskripsi (Opsional)</h3>
+                        <textarea class="scene-description w-full bg-gray-800 border-gray-600 rounded-lg p-3" rows="2" placeholder="Contoh: Model tersenyum..."></textarea>
+                    </div>
+                    <button class="generate-btn w-full futuristic-btn bg-teal-600 text-white font-bold py-3 text-lg disabled:bg-gray-600 disabled:text-gray-400" disabled>GENERATE</button>
+                </div>
+                <div class="lg:col-span-3 flex flex-col bg-gray-800/50 backdrop-blur-sm rounded-lg p-6">
+                    <h3 class="text-xl font-bold text-white mb-4 uppercase">Hasil Gambar</h3>
+                    <div class="output-container w-full h-full flex items-center justify-center flex-grow bg-black/20 rounded-md">
+                        <div class="loading hidden text-center"><div class="spinner mx-auto"></div></div>
+                        <div class="result-grid hidden w-full flex flex-col items-center space-y-4 overflow-y-auto max-h-[80vh]"></div>
+                        <div class="output-placeholder text-center text-gray-500"><svg class="mx-auto h-20 w-20" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m12.75 15 3-3m0 0-3-3m3 3h-7.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg><p class="mt-4">Hasil akan muncul di sini.</p></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+    
+    <template id="product-shoot-template">
+         <div class="bg-gray-900/80 backdrop-blur-sm p-6 rounded-2xl shadow-2xl border border-gray-700">
+            <h2 class="text-2xl font-bold text-center mb-6 uppercase tracking-wider">Photoshoot Produk</h2>
+            <div class="grid grid-cols-1 lg:grid-cols-5 gap-8">
+                <div class="lg:col-span-2 flex flex-col gap-6">
+                    <div>
+                        <h3 class="text-lg font-semibold mb-3 text-teal-400">// 1. Muat Produk</h3>
+                        <div class="upload-box aspect-square p-4 rounded-lg text-center cursor-pointer flex items-center justify-center">
+                            <input type="file" class="product-image-input hidden" accept="image/*">
+                            <div class="product-preview-container hidden w-full h-full"><img class="product-preview w-full h-full object-contain rounded-md"></div>
+                            <div class="product-placeholder text-gray-400"><svg class="mx-auto h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25m-9-5.25v9l9 5.25m0-9v9" /></svg><p class="mt-2 text-sm">Klik untuk memilih foto</p></div>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-semibold mb-3 text-teal-400">// 2. Deskripsi Latar</h3>
+                        <textarea class="scene-description w-full bg-gray-800 border-gray-600 rounded-lg p-3" rows="5" placeholder="Contoh: di atas meja marmer, di samping tanaman hias..."></textarea>
+                    </div>
+                    <button class="generate-btn w-full futuristic-btn bg-teal-600 text-white font-bold py-3 text-lg disabled:bg-gray-600" disabled>GENERATE</button>
+                </div>
+                <div class="lg:col-span-3 flex flex-col bg-gray-800/50 backdrop-blur-sm rounded-lg p-6">
+                    <h3 class="text-xl font-bold text-white mb-4 uppercase">Hasil Gambar</h3>
+                    <div class="output-container w-full h-full flex items-center justify-center flex-grow bg-black/20 rounded-md">
+                        <div class="loading hidden text-center"><div class="spinner mx-auto"></div></div>
+                        <div class="result-grid hidden w-full flex flex-col items-center space-y-4 overflow-y-auto max-h-[80vh]"></div>
+                        <div class="output-placeholder text-center text-gray-500"><svg class="mx-auto h-20 w-20" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m12.75 15 3-3m0 0-3-3m3 3h-7.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg><p class="mt-4">Hasil akan muncul di sini.</p></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+    
+    <template id="cosmetic-template">
+        <div class="bg-gray-900/80 backdrop-blur-sm p-6 rounded-2xl shadow-2xl border border-gray-700">
+            <h2 class="text-2xl font-bold text-center mb-6 uppercase tracking-wider">Aplikator Kosmetik</h2>
+            <div class="grid grid-cols-1 lg:grid-cols-5 gap-8">
+                 <div class="lg:col-span-2 flex flex-col gap-6">
+                    <div>
+                        <h3 class="text-lg font-semibold mb-3 text-teal-400">// 1. Muat Wajah Model</h3>
+                        <div class="upload-box aspect-square p-4 rounded-lg text-center cursor-pointer flex items-center justify-center">
+                            <input type="file" class="person-image-input hidden" accept="image/*">
+                            <div class="person-preview-container hidden w-full h-full"><img class="person-preview w-full h-full object-contain rounded-md"></div>
+                            <div class="person-placeholder text-gray-400"><svg class="mx-auto h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.182 15.182a4.5 4.5 0 0 1-6.364 0M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM9.75 9.75c0 .414-.168.79-.44 1.06-.272.27-.646.44-1.06.44s-.788-.17-1.06-.44A1.5 1.5 0 0 1 6.75 9.75c0-.414.168-.79.44-1.06.272-.27.646-.44 1.06-.44s.788.17 1.06.44c.272.27.44.646.44 1.06Zm6 0c0 .414-.168.79-.44 1.06-.272.27-.646.44-1.06.44s-.788-.17-1.06-.44a1.5 1.5 0 0 1-.44-1.06c0-.414.168-.79.44-1.06.272-.27.646-.44 1.06-.44s.788.17 1.06.44c.272.27.44.646.44 1.06Z" /></svg><p class="mt-2 text-sm">Klik untuk memilih foto</p></div>
+                        </div>
+                        <div class="model-controls mt-2 space-y-2">
+                             <p class="saved-model-status hidden text-sm text-teal-400 text-center font-medium">Model tersimpan aktif.</p>
+                             <button class="save-model-btn hidden w-full futuristic-btn bg-green-600 text-white font-semibold py-2 px-4 hover:bg-green-500">Simpan Model</button>
+                             <button class="clear-model-btn hidden w-full futuristic-btn bg-red-600 text-white font-semibold py-2 px-4 hover:bg-red-500">Ganti Model</button>
+                        </div>
+                    </div>
+                     <div>
+                        <h3 class="text-lg font-semibold mb-3 text-teal-400">// 2. Muat Produk Kosmetik</h3>
+                        <div class="upload-box aspect-square p-4 rounded-lg text-center cursor-pointer flex items-center justify-center">
+                            <input type="file" class="product-image-input hidden" accept="image/*">
+                            <div class="product-preview-container hidden w-full h-full"><img class="product-preview w-full h-full object-contain rounded-md"></div>
+                            <div class="product-placeholder text-gray-400"><svg class="mx-auto h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.53 16.122a3 3 0 0 0-5.78 1.128 2.25 2.25 0 0 1-2.4 2.245 4.5 4.5 0 0 0 8.4-2.245c0-.399-.078-.78-.22-1.128Zm0 0a15.998 15.998 0 0 0 3.388-1.62m-5.043-.025a15.998 15.998 0 0 1 3.388-1.62" /></svg><p class="mt-2 text-sm">Klik untuk memilih foto</p></div>
+                        </div>
+                    </div>
+                    <!-- NEW FIELD ADDED HERE -->
+                    <div>
+                        <h3 class="text-lg font-semibold mb-3 text-teal-400">// 3. Deskripsi Produk</h3>
+                        <textarea class="cosmetic-description w-full bg-gray-800 border-gray-600 rounded-lg p-3" rows="2" placeholder="Contoh: lipstik merah, parfum mewah, eyeshadow..."></textarea>
+                    </div>
+                    <button class="generate-btn w-full futuristic-btn bg-pink-600 text-white font-bold py-3 text-lg disabled:bg-gray-600" disabled>GENERATE</button>
+                </div>
+                <div class="lg:col-span-3 flex flex-col bg-gray-800/50 backdrop-blur-sm rounded-lg p-6">
+                    <h3 class="text-xl font-bold text-white mb-4 uppercase">Hasil Gambar</h3>
+                    <div class="output-container w-full h-full flex items-center justify-center flex-grow bg-black/20 rounded-md">
+                        <div class="loading hidden text-center"><div class="spinner mx-auto"></div></div>
+                        <div class="result-grid hidden w-full flex flex-col items-center space-y-4 overflow-y-auto max-h-[80vh]"></div>
+                        <div class="output-placeholder text-center text-gray-500"><svg class="mx-auto h-20 w-20" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m12.75 15 3-3m0 0-3-3m3 3h-7.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg><p class="mt-4">Hasil akan muncul di sini.</p></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+
+
+    <script>
+        // --- SHARED STATE & DOM ELEMENTS ---
+        const homeScreen = document.getElementById('home-screen');
+        const appScreensContainer = document.getElementById('app-screens');
+        const backToHomeBtn = document.getElementById('back-to-home');
+        
+        const errorModal = document.getElementById('error-modal');
+        const confirmModal = document.getElementById('confirm-modal');
+        const previewModal = document.getElementById('preview-modal');
+        const previewImage = document.getElementById('preview-image');
+        const toast = document.getElementById('toast-notification');
+        
+        let personFileBase64 = null;
+        let personAspectRatio = '1/1';
+        let currentScreen = 'home';
+        const MODEL_BASE64_KEY = 'aiPhotoshoot_modelBase64';
+        const MODEL_ASPECT_RATIO_KEY = 'aiPhotoshoot_modelAspectRatio';
+        
+        // --- SHARED UTILITY FUNCTIONS ---
+        const fileToBase64 = (file) => new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = () => resolve({ base64: reader.result.split(',')[1], name: file.name });
+            reader.onerror = error => reject(error);
+        });
+
+        async function downloadImage(dataUrl, filename) {
+            try {
+                const response = await fetch(dataUrl);
+                const blob = await response.blob();
+                const blobUrl = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = blobUrl;
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(blobUrl);
+            } catch (error) {
+                console.error("Download failed:", error);
+                showErrorModal("Gagal mengunduh gambar. Silakan coba lagi atau ambil tangkapan layar (screenshot).");
+            }
+        }
+
+        const showScreen = (screenName) => {
+            currentScreen = screenName;
+            homeScreen.classList.add('hidden');
+            appScreensContainer.classList.remove('hidden');
+            appScreensContainer.querySelectorAll('.app-screen').forEach(el => el.remove());
+            const template = document.getElementById(`${screenName}-template`);
+            const screen = template.content.firstElementChild.cloneNode(true);
+            screen.classList.add('app-screen');
+            appScreensContainer.appendChild(screen);
+            if (window.initFunctions[screenName]) {
+                window.initFunctions[screenName](screen);
+            }
+        };
+
+        const goHome = () => {
+            currentScreen = 'home';
+            homeScreen.classList.remove('hidden');
+            appScreensContainer.classList.add('hidden');
+            appScreensContainer.querySelectorAll('.app-screen').forEach(el => el.remove());
+        };
+        
+        const showErrorModal = (message) => {
+            errorModal.querySelector('#error-message').textContent = message;
+            errorModal.classList.remove('hidden');
+        };
+
+        const showConfirmModal = (message, onConfirm) => {
+            confirmModal.querySelector('#confirm-message').textContent = message;
+            confirmModal.classList.remove('hidden');
+            const okBtn = confirmModal.querySelector('#confirm-ok-btn');
+            const newOkBtn = okBtn.cloneNode(true);
+            okBtn.parentNode.replaceChild(newOkBtn, okBtn);
+            newOkBtn.addEventListener('click', () => {
+                onConfirm();
+                confirmModal.classList.add('hidden');
+            }, { once: true });
+        };
+        
+        const showToast = (message) => {
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        };
+
+        const fetchWithRetry = async (url, options, retries = 3, delay = 1000) => {
+             for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.status !== 429) return response;
+                } catch (error) {
+                     if (i === retries - 1) throw error;
+                }
+                const backoffDelay = delay * Math.pow(2, i) + Math.random() * 1000;
+                await new Promise(resolve => setTimeout(resolve, backoffDelay));
+            }
+             throw new Error("Gagal setelah beberapa kali percobaan.");
+        };
+
+        function saveModelToStorage(base64, ratio, callback) {
+            if (!base64 || !ratio) return;
+            try {
+                localStorage.setItem(MODEL_BASE64_KEY, base64);
+                localStorage.setItem(MODEL_ASPECT_RATIO_KEY, ratio);
+                callback(true);
+            } catch (e) {
+                callback(false);
+            }
+        }
+
+        function clearModelFromStorage() {
+            localStorage.removeItem(MODEL_BASE64_KEY);
+            localStorage.removeItem(MODEL_ASPECT_RATIO_KEY);
+            personFileBase64 = null;
+            personAspectRatio = '1/1';
+        }
+
+        function loadModelFromStorage() {
+            personFileBase64 = localStorage.getItem(MODEL_BASE64_KEY);
+            personAspectRatio = localStorage.getItem(MODEL_ASPECT_RATIO_KEY) || '1/1';
+        }
+
+        // --- MODIFIED --- This function now takes a callback to handle screen-specific validation
+        function setupModelUpload(screen, onUpdateCallback = () => {}) {
+            const uploadBox = screen.querySelector('.upload-box');
+            const input = screen.querySelector('.person-image-input');
+            const previewContainer = screen.querySelector('.person-preview-container');
+            const preview = screen.querySelector('.person-preview');
+            const placeholder = screen.querySelector('.person-placeholder');
+            const saveBtn = screen.querySelector('.save-model-btn');
+            const clearBtn = screen.querySelector('.clear-model-btn');
+            const status = screen.querySelector('.saved-model-status');
+            
+            // --- MODIFIED --- Simplified UI update, validation is now handled by the callback
+            function updateUI() {
+                if (personFileBase64) {
+                    preview.src = `data:image/jpeg;base64,${personFileBase64}`;
+                    placeholder.classList.add('hidden');
+                    previewContainer.classList.remove('hidden');
+                    const isSaved = localStorage.getItem(MODEL_BASE64_KEY) === personFileBase64;
+                    if(isSaved){
+                        saveBtn.classList.add('hidden');
+                        clearBtn.classList.remove('hidden');
+                        status.classList.remove('hidden');
+                        uploadBox.style.pointerEvents = 'none';
+                    } else {
+                        saveBtn.classList.remove('hidden');
+                        clearBtn.classList.add('hidden');
+                        status.classList.add('hidden');
+                        uploadBox.style.pointerEvents = 'auto';
+                    }
+                } else {
+                    preview.src = '';
+                    placeholder.classList.remove('hidden');
+                    previewContainer.classList.add('hidden');
+                    saveBtn.classList.add('hidden');
+                    clearBtn.classList.add('hidden');
+                    status.classList.add('hidden');
+                    uploadBox.style.pointerEvents = 'auto';
+                }
+            }
+
+            uploadBox.addEventListener('click', () => input.click());
+            input.addEventListener('change', async (event) => {
+                const file = event.target.files[0];
+                if (file) {
+                    const img = new Image();
+                    img.onload = () => personAspectRatio = `${img.naturalWidth} / ${img.naturalHeight}`;
+                    img.src = URL.createObjectURL(file);
+                    const { base64 } = await fileToBase64(file);
+                    personFileBase64 = base64;
+                    updateUI();
+                    onUpdateCallback(); // Call the callback to update button state, etc.
+                }
+            });
+
+            saveBtn.addEventListener('click', () => {
+                saveModelToStorage(personFileBase64, personAspectRatio, (success) => {
+                    if(success){
+                        showToast("Model berhasil disimpan!");
+                        updateUI();
+                    } else {
+                        showErrorModal("Gagal menyimpan model.");
+                    }
+                });
+            });
+
+            clearBtn.addEventListener('click', () => {
+                showConfirmModal("Anda yakin ingin menghapus model yang tersimpan?", () => {
+                    clearModelFromStorage();
+                    updateUI();
+                    onUpdateCallback(); // Call the callback to update button state
+                });
+            });
+
+            updateUI();
+            onUpdateCallback(); // Initial call to set the correct state
+        }
+        
+        window.initFunctions = {
+            'try-on': function(screen) {
+                let productFiles = [];
+                const addProductBtn = screen.querySelector('.add-product-btn');
+                const productImageInput = screen.querySelector('.product-image-input');
+                const previewsGrid = screen.querySelector('.product-previews-grid');
+                const generateBtn = screen.querySelector('.generate-btn');
+
+                const checkTryOnValidity = () => {
+                    generateBtn.disabled = !(personFileBase64 && productFiles.length > 0);
+                }
+                
+                // --- MODIFIED --- Pass the validation function as a callback
+                setupModelUpload(screen, checkTryOnValidity);
+
+                addProductBtn.addEventListener('click', () => productImageInput.click());
+                productImageInput.addEventListener('change', async (event) => {
+                    for (const file of event.target.files) {
+                        if (!productFiles.some(p => p.name === file.name)) {
+                            const data = await fileToBase64(file);
+                            // Set default view to 'front' for new items
+                            productFiles.push({ ...data, view: 'front' });
+                        }
+                    }
+                    renderProductPreviews();
+                    checkTryOnValidity();
+                });
+
+                function renderProductPreviews() {
+                    previewsGrid.innerHTML = '';
+                    productFiles.forEach((product, index) => {
+                        const item = document.createElement('div');
+                        item.className = 'product-preview-item aspect-square';
+                        // Add Front/Back selection UI to each product preview
+                        item.innerHTML = `
+                            <img src="data:image/png;base64,${product.base64}" class="w-full h-full object-cover rounded-md border border-gray-600">
+                            <div class="remove-btn" data-index="${index}"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg></div>
+                            <div class="absolute bottom-1 left-1/2 -translate-x-1/2 flex gap-1 bg-black/60 p-1 rounded-full text-xs backdrop-blur-sm">
+                                <label class="cursor-pointer px-2 py-0.5 rounded-full transition-colors ${product.view === 'front' ? 'bg-teal-500 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}">
+                                    Depan
+                                    <input type="radio" name="view-type-${index}" value="front" class="hidden" data-index="${index}" ${product.view === 'front' ? 'checked' : ''}>
+                                </label>
+                                <label class="cursor-pointer px-2 py-0.5 rounded-full transition-colors ${product.view === 'back' ? 'bg-teal-500 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}">
+                                    Belakang
+                                    <input type="radio" name="view-type-${index}" value="back" class="hidden" data-index="${index}" ${product.view === 'back' ? 'checked' : ''}>
+                                </label>
+                            </div>
+                        `;
+
+                        item.querySelector('.remove-btn').addEventListener('click', (e) => {
+                            productFiles.splice(parseInt(e.currentTarget.dataset.index, 10), 1);
+                            renderProductPreviews();
+                            checkTryOnValidity();
+                        });
+
+                        // Add event listener for the new radio buttons
+                        item.querySelectorAll('input[name^="view-type"]').forEach(radio => {
+                            radio.addEventListener('change', (e) => {
+                                const selectedIndex = parseInt(e.currentTarget.dataset.index, 10);
+                                const selectedView = e.currentTarget.value;
+                                if (productFiles[selectedIndex]) {
+                                    productFiles[selectedIndex].view = selectedView;
+                                }
+                                renderProductPreviews(); // Re-render to update styles
+                            });
+                        });
+                        previewsGrid.appendChild(item);
+                    });
+                }
+                
+                generateBtn.addEventListener('click', async () => {
+                    const selectedBodyType = screen.querySelector('input[name="body-type"]:checked').value;
+                    const customScene = screen.querySelector('.scene-description').value.trim();
+                    
+                    // Dynamically create product descriptions based on their view
+                    const productDescriptions = productFiles.map((p, index) => `- **Image ${index + 2} (Product - ${p.view} view):** This is the **${p.view} view** of a clothing item.`).join('\n');
+
+                    const basePrompt = `**Objective: High-Fidelity Identity Transfer for E-Commerce.**\n\n**Input Image Roles:**\n- **Image 1 (Model Reference):** This is the SOLE source for the person's **facial identity**.\n${productDescriptions}\n\n**Critical Execution Mandates:**\n\n1.  **FACE FIDELITY IS PARAMOUNT (Rule #1, Unbreakable):**\n    - Your absolute top priority is to perfectly replicate the face from **Image 1**.\n\n2.  **FLAWLESS PRODUCT REPLICATION & LOGICAL ASSEMBLY (Rule #2, Unbreakable):**\n    - All product items must be rendered with extreme accuracy. Preserve the exact shape, color, texture, branding, logos, and text of each item.\n    - **You MUST assemble the outfit logically based on the provided 'front view' or 'back view' for each product.** If any product is specified as 'back view', you MUST generate an image of the model from behind, wearing the complete outfit appropriately from a rear perspective. If all items are 'front view', generate from the front.\n\n3.  **ADJUSTABLE BODY SHAPE:**\n    - Render the model with **${selectedBodyType}**. The body shape MUST be adjusted to fit this description, while ensuring the clothing fits naturally. The face must remain identical to Image 1.\n\n4.  **TECHNICAL SPECIFICATIONS:**\n    - **Aspect Ratio:** The output image MUST strictly adhere to the aspect ratio of the original model's photo (${personAspectRatio}).\n    - **Scene:** The background must be a clean, modern, and bright minimalist photo studio.\n\n**Negative Prompt (Things to Avoid):**\ngrid photo, collage, cartoon, cgi, 3d, watermark, text, noise, blurry, deformed.\n\n${customScene ? `**Scenario Details:** The model is ${customScene}.` : ''}`;
+                    const parts = [{ text: basePrompt }, { inlineData: { mimeType: "image/jpeg", data: personFileBase64 } }];
+                    productFiles.forEach(p => parts.push({ inlineData: { mimeType: "image/png", data: p.base64 } }));
+                    const poses = ["Full-body shot, standing confidently.", "Medium shot, leaning against a plain wall.", "Close-up, showing outfit details.", "Dynamic pose, walking towards the camera."];
+                    runGeneration(screen, parts, poses, personAspectRatio);
+                });
+            },
+            
+            'product-shoot': function(screen) {
+                let productFile = null;
+                let productAspectRatio = '1/1';
+                const uploadBox = screen.querySelector('.upload-box');
+                const input = screen.querySelector('.product-image-input');
+                const previewContainer = screen.querySelector('.product-preview-container');
+                const preview = screen.querySelector('.product-preview');
+                const placeholder = screen.querySelector('.product-placeholder');
+                const generateBtn = screen.querySelector('.generate-btn');
+
+                const checkValidity = () => generateBtn.disabled = !productFile;
+                
+                uploadBox.addEventListener('click', () => input.click());
+                input.addEventListener('change', async (event) => {
+                    const file = event.target.files[0];
+                    if (file) {
+                        const img = new Image();
+                        img.onload = () => productAspectRatio = `${img.naturalWidth} / ${img.naturalHeight}`;
+                        img.src = URL.createObjectURL(file);
+
+                        preview.src = img.src;
+                        placeholder.classList.add('hidden');
+                        previewContainer.classList.remove('hidden');
+                        const data = await fileToBase64(file);
+                        productFile = data.base64;
+                        checkValidity();
+                    }
+                });
+
+                checkValidity();
+
+                generateBtn.addEventListener('click', () => {
+                    const customScene = screen.querySelector('.scene-description').value.trim();
+                     if (!customScene) {
+                        showErrorModal("Harap isi deskripsi latar belakang untuk hasil terbaik.");
+                        return;
+                    }
+                    const basePrompt = `**Objective: Professional Product Photoshoot.**\n\n**Task:**\nCreate 4 photorealistic marketing images of the provided product in a beautifully composed scene based on the user's description.\n\n**Mandatory Rules:**\n1.  **FLAWLESS PRODUCT REPLICATION (HIGHEST PRIORITY):** The product's shape, branding, labels, colors, and all details MUST be preserved exactly as shown in the reference image. This is a critical rule. Do not alter, warp, or change the product.\n2.  **Scene Creation:** The scene is: **"${customScene}"**.\n3.  **Realism:** Add realistic lighting and shadows.\n4.  **Aspect Ratio:** The output images MUST strictly adhere to the aspect ratio of the original product photo (${productAspectRatio}).\n5.  **Composition:** Create varied and appealing compositions.\n\n**Negative Prompt (Things to Avoid):**\ngrid photo, collage, cartoon, cgi, 3d, watermark, text, noise, blurry, deformed.`;
+                    const parts = [{ text: basePrompt }, { inlineData: { mimeType: "image/png", data: productFile } }];
+                    runGeneration(screen, parts, ["", "", "", ""], productAspectRatio);
+                });
+            },
+            
+            'cosmetic': function(screen) {
+                let productFile = null;
+                const productUploadBox = screen.querySelectorAll('.upload-box')[1];
+                const productInput = screen.querySelector('.product-image-input');
+                const productPreviewContainer = screen.querySelector('.product-preview-container');
+                const productPreview = screen.querySelector('.product-preview');
+                const productPlaceholder = screen.querySelector('.product-placeholder');
+                const generateBtn = screen.querySelector('.generate-btn');
+                const cosmeticDescription = screen.querySelector('.cosmetic-description');
+                
+                const checkCosmeticValidity = () => {
+                    generateBtn.disabled = !(personFileBase64 && productFile);
+                };
+                
+                // --- MODIFIED --- Pass the validation function as a callback
+                setupModelUpload(screen, checkCosmeticValidity);
+                
+                productUploadBox.addEventListener('click', () => productInput.click());
+                productInput.addEventListener('change', async (event) => {
+                    const file = event.target.files[0];
+                    if(file){
+                        productPreview.src = URL.createObjectURL(file);
+                        productPlaceholder.classList.add('hidden');
+                        productPreviewContainer.classList.remove('hidden');
+                        const data = await fileToBase64(file);
+                        productFile = data.base64;
+                        checkCosmeticValidity();
+                    }
+                });
+
+                checkCosmeticValidity(); // Initial check
+
+                generateBtn.addEventListener('click', () => {
+                    const cosmeticDescValue = cosmeticDescription.value.trim();
+                    if (!cosmeticDescValue) {
+                        showErrorModal("Harap isi deskripsi produk kosmetik (misal: lipstik, parfum) untuk hasil terbaik.");
+                        return;
+                    }
+                    
+                    const basePrompt = `**Objective: Cosmetic Application Photoshoot.**\n\n**Task:**\nCreate 4 completely distinct and unique photorealistic close-up shots of the model applying or wearing the cosmetic product, which is a **${cosmeticDescValue}**.\n\n**Critical Rules:**\n1.  **FACE FIDELITY IS PARAMOUNT:** Replicate the model's face from the reference photo with 100% accuracy.\n2.  **FLAWLESS PRODUCT REPLICATION:** The cosmetic product (**${cosmeticDescValue}**), including its packaging, branding, logos, and color, must be replicated with 100% accuracy. Do not change the product.\n3.  **REALISTIC APPLICATION:** The cosmetic should look naturally applied on the model's face.\n4.  **ASPECT RATIO:** The output image MUST strictly adhere to the aspect ratio of the original model's photo (${personAspectRatio}).\n5.  **MAXIMUM VARIETY:** Each of the 4 images must have a different, appealing, and professional angle. Avoid repetitive poses.\n\n**Negative Prompt (Things to Avoid):**\ngrid photo, collage, cartoon, cgi, 3d, watermark, text, noise, blurry, deformed.`;
+                    
+                    const parts = [{ text: basePrompt }, { inlineData: { mimeType: "image/jpeg", data: personFileBase64 } }, { inlineData: { mimeType: "image/png", data: productFile } }];
+                    const poses = ["Close-up of the lips, with the product being applied.", "A beauty shot of the model smiling, showing the final look.", "A three-quarter view of the face, highlighting the product.", "Model looking into the camera, holding the product near their face."];
+                    runGeneration(screen, parts, poses, personAspectRatio);
+                });
+            }
+        };
+
+        async function runGeneration(screen, parts, poses, aspectRatio) {
+            const generateBtn = screen.querySelector('.generate-btn');
+            const loading = screen.querySelector('.loading');
+            const outputPlaceholder = screen.querySelector('.output-placeholder');
+            const resultGrid = screen.querySelector('.result-grid');
+
+            generateBtn.disabled = true;
+            generateBtn.innerHTML = '<div class="spinner mx-auto" style="width:24px; height:24px; border-width: 2px;"></div>';
+            loading.classList.remove('hidden');
+            outputPlaceholder.classList.add('hidden');
+            resultGrid.innerHTML = ''; 
+            resultGrid.classList.remove('hidden');
+            
+            const promises = poses.map(async (pose, i) => {
+                const basePrompt = parts[0].text;
+                const finalPrompt = `${basePrompt}\n\n**Pose & Style:**\n${pose}.`;
+                const finalParts = [{ text: finalPrompt }, ...parts.slice(1)];
+                const payload = { contents: [{ parts: finalParts }], generationConfig: { responseModalities: ['IMAGE'] } };
+                
+                // API Key sudah dimasukkan di sini
+                const apiKey = "AIzaSyCuybxhPdpsnL99bqAEcrsDHJhCKNYdqAE"; 
+                
+                if (apiKey === "MASUKKAN_API_KEY_ANDA_DI_SINI") {
+                    throw new Error("API Key belum dimasukkan. Harap edit file HTML dan masukkan API Key Anda.");
+                }
+
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image-preview:generateContent?key=${apiKey}`;
+                const response = await fetchWithRetry(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                
+                if (!response.ok) {
+                    let errorText = `HTTP error! status: ${response.status}`;
+                    try { 
+                        const errorData = await response.json();
+                        errorText = errorData.error?.message || errorText; 
+                        if (errorData.error.code === 400) {
+                             errorText += " Kemungkinan API Key Anda tidak valid atau salah."
+                        }
+                    } catch (e) { /* abaikan jika json parse gagal */ }
+                    throw new Error(errorText);
+                }
+                
+                const result = await response.json();
+                const base64Data = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData?.data;
+                if (!base64Data) throw new Error("API tidak mengembalikan data gambar.");
+                return `data:image/png;base64,${base64Data}`;
+            });
+
+            const results = await Promise.allSettled(promises);
+            let successfulGenerations = 0;
+            loading.classList.add('hidden');
+
+            results.forEach((result, i) => {
+                const itemContainer = document.createElement('div');
+                itemContainer.id = `result-item-${i}`;
+                itemContainer.className = "result-image-container rounded-lg flex items-center justify-center w-full md:w-4/5 lg:w-3/4";
+                itemContainer.style.aspectRatio = aspectRatio;
+
+                if (result.status === 'fulfilled') {
+                    successfulGenerations++;
+                    const imageUrl = result.value;
+                    itemContainer.innerHTML = `<img src="${imageUrl}" class="w-full h-full object-cover rounded-lg"><button class="download-btn absolute bottom-2 right-2 bg-teal-600/80 text-white p-2 rounded-full hover:bg-teal-500 transition"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd" /></svg></button>`;
+                    
+                    itemContainer.querySelector('img').addEventListener('click', () => {
+                        previewImage.src = imageUrl;
+                        previewModal.classList.remove('hidden');
+                    });
+                    
+                    itemContainer.querySelector('.download-btn').addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        downloadImage(imageUrl, `hasil-ai-${Date.now()}.png`);
+                    });
+
+                } else {
+                    console.error(`Gagal membuat gambar ${i+1}:`, result.reason);
+                    itemContainer.innerHTML = `<div class="text-center text-red-400 text-sm p-4">${result.reason.message}</div>`;
+                }
+                resultGrid.appendChild(itemContainer);
+            });
+
+            if (successfulGenerations === 0 && results.length > 0) {
+                 showErrorModal(`Semua gambar gagal dibuat. Error terakhir: ${results[results.length-1].reason.message}`);
+                 outputPlaceholder.classList.remove('hidden');
+                 resultGrid.classList.add('hidden');
+            }
+            
+            generateBtn.disabled = false;
+            generateBtn.textContent = "GENERATE";
+        }
+
+        // --- GLOBAL EVENT LISTENERS ---
+        document.getElementById('select-try-on').addEventListener('click', () => showScreen('try-on'));
+        document.getElementById('select-product-shoot').addEventListener('click', () => showScreen('product-shoot'));
+        document.getElementById('select-cosmetic').addEventListener('click', () => showScreen('cosmetic'));
+        backToHomeBtn.addEventListener('click', goHome);
+        document.getElementById('close-modal-btn').addEventListener('click', () => errorModal.classList.add('hidden'));
+        document.getElementById('confirm-cancel-btn').addEventListener('click', () => confirmModal.classList.add('hidden'));
+        document.getElementById('close-preview-btn').addEventListener('click', () => previewModal.classList.add('hidden'));
+        previewModal.addEventListener('click', (e) => {
+            if (e.target === previewModal) {
+                previewModal.classList.add('hidden');
+            }
+        });
+        document.addEventListener('DOMContentLoaded', loadModelFromStorage);
+    </script>
+</body>
+</html>
+
