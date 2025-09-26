@@ -139,17 +139,33 @@
 
     </div>
 
-    <footer class="text-center py-8 text-gray-500 text-sm tracking-widest">
+    <footer class="text-center py-8 text-gray-500 text-sm tracking-widest relative">
         <p>@Apay|2025|AI Studio</p>
+        <!-- Tombol Pengaturan API Key -->
+        <button id="settings-btn" class="absolute bottom-6 right-6 text-gray-400 hover:text-teal-400 transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+        </button>
     </footer>
 
     <!-- Modals and Toast -->
+    <div id="api-key-modal" class="fixed inset-0 bg-black/60 flex items-center justify-center p-4 modal-backdrop hidden">
+        <div class="modal-content p-6 rounded-lg max-w-md w-full text-center">
+            <h3 class="text-xl font-bold text-teal-400 mb-4 uppercase">Pengaturan API Key</h3>
+            <p class="text-gray-300 mb-4 text-sm">Masukkan API Key Gemini Anda untuk menggunakan aplikasi. Kunci Anda akan disimpan di peramban Anda.</p>
+            <input id="api-key-input" type="password" class="w-full bg-gray-800 border-gray-600 rounded-lg p-3 text-center" placeholder="AIzaSy... ">
+            <p class="text-xs text-gray-500 mt-2">Aplikasi tidak menyimpan kunci Anda di server.</p>
+            <div class="flex gap-4 mt-6">
+                 <button id="close-api-key-modal-btn" class="futuristic-btn w-full bg-gray-600 text-white font-bold py-2 px-6 hover:bg-gray-500">Tutup</button>
+                 <button id="save-api-key-btn" class="futuristic-btn w-full bg-teal-600 text-white font-bold py-2 px-6 hover:bg-teal-500">Simpan</button>
+            </div>
+        </div>
+    </div>
     <div id="error-modal" class="fixed inset-0 bg-black/60 flex items-center justify-center p-4 modal-backdrop hidden"><div class="modal-content p-6 rounded-lg max-w-sm w-full"><h3 class="text-xl font-bold text-red-500 mb-4 uppercase">Error</h3><p id="error-message" class="text-gray-300 mb-6">Maaf, gagal membuat gambar.</p><button id="close-modal-btn" class="futuristic-btn w-full bg-red-600 text-white font-bold py-2 px-6 hover:bg-red-500">Tutup</button></div></div>
     <div id="confirm-modal" class="fixed inset-0 bg-black/60 flex items-center justify-center p-4 modal-backdrop hidden"><div class="modal-content p-6 rounded-lg max-w-sm w-full"><h3 id="confirm-title" class="text-xl font-bold text-yellow-400 mb-4 uppercase">Konfirmasi</h3><p id="confirm-message" class="text-gray-300 mb-6">Apakah Anda yakin?</p><div class="flex justify-center gap-4"><button id="confirm-cancel-btn" class="futuristic-btn flex-1 bg-gray-600 text-white font-bold py-2 px-6 hover:bg-gray-500">Batal</button><button id="confirm-ok-btn" class="futuristic-btn flex-1 bg-red-600 text-white font-bold py-2 px-6 hover:bg-red-500">Ya</button></div></div></div>
     <div id="preview-modal" class="fixed inset-0 bg-black/80 flex items-center justify-center p-4 modal-backdrop hidden cursor-pointer"><div class="p-4 w-full h-full flex items-center justify-center"><img id="preview-image" src="" class="max-w-5xl max-h-[90vh] object-contain rounded-lg shadow-2xl"><button id="close-preview-btn" class="absolute top-4 right-4 text-white bg-black/50 rounded-full p-2 cursor-pointer"><svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg></button></div></div>
     <div id="toast-notification">Pesan Notifikasi</div>
     
-    <!-- TEMPLATES FOR APP SCREENS -->
+    <!-- TEMPLATES FOR APP SCREENS (Sama seperti sebelumnya) -->
     <template id="try-on-template">
         <div class="bg-gray-900/80 backdrop-blur-sm p-6 rounded-2xl shadow-2xl border border-gray-700">
             <h2 class="text-2xl font-bold text-center mb-6 uppercase tracking-wider">Virtual Try-On (OOTD)</h2>
@@ -281,6 +297,41 @@
 
 
     <script>
+        // --- API KEY MANAGEMENT (BARU) ---
+        let geminiApiKey = null;
+        const API_KEY_STORAGE_KEY = 'aiCreativeSuite_geminiApiKey';
+        const apiKeyModal = document.getElementById('api-key-modal');
+        const apiKeyInput = document.getElementById('api-key-input');
+        const saveApiKeyBtn = document.getElementById('save-api-key-btn');
+        const closeApiKeyModalBtn = document.getElementById('close-api-key-modal-btn');
+        const settingsBtn = document.getElementById('settings-btn');
+        
+        function saveApiKey() {
+            const key = apiKeyInput.value.trim();
+            if (key) {
+                localStorage.setItem(API_KEY_STORAGE_KEY, key);
+                geminiApiKey = key;
+                apiKeyModal.classList.add('hidden');
+                showToast("API Key berhasil disimpan!");
+            } else {
+                showErrorModal("API Key tidak boleh kosong.");
+            }
+        }
+
+        function loadAndCheckApiKey() {
+            const storedKey = localStorage.getItem(API_KEY_STORAGE_KEY);
+            if (storedKey) {
+                geminiApiKey = storedKey;
+                apiKeyInput.value = storedKey; // Isi input jika sudah ada
+            } else {
+                apiKeyModal.classList.remove('hidden'); // Tampilkan modal jika belum ada kunci
+            }
+        }
+        
+        saveApiKeyBtn.addEventListener('click', saveApiKey);
+        settingsBtn.addEventListener('click', () => apiKeyModal.classList.remove('hidden'));
+        closeApiKeyModalBtn.addEventListener('click', () => apiKeyModal.classList.add('hidden'));
+
         // --- SHARED STATE & DOM ELEMENTS ---
         const homeScreen = document.getElementById('home-screen');
         const appScreensContainer = document.getElementById('app-screens');
@@ -405,7 +456,6 @@
             personAspectRatio = localStorage.getItem(MODEL_ASPECT_RATIO_KEY) || '1/1';
         }
 
-        // --- MODIFIED --- This function now takes a callback to handle screen-specific validation
         function setupModelUpload(screen, onUpdateCallback = () => {}) {
             const uploadBox = screen.querySelector('.upload-box');
             const input = screen.querySelector('.person-image-input');
@@ -416,7 +466,6 @@
             const clearBtn = screen.querySelector('.clear-model-btn');
             const status = screen.querySelector('.saved-model-status');
             
-            // --- MODIFIED --- Simplified UI update, validation is now handled by the callback
             function updateUI() {
                 if (personFileBase64) {
                     preview.src = `data:image/jpeg;base64,${personFileBase64}`;
@@ -455,7 +504,7 @@
                     const { base64 } = await fileToBase64(file);
                     personFileBase64 = base64;
                     updateUI();
-                    onUpdateCallback(); // Call the callback to update button state, etc.
+                    onUpdateCallback();
                 }
             });
 
@@ -474,12 +523,12 @@
                 showConfirmModal("Anda yakin ingin menghapus model yang tersimpan?", () => {
                     clearModelFromStorage();
                     updateUI();
-                    onUpdateCallback(); // Call the callback to update button state
+                    onUpdateCallback();
                 });
             });
 
             updateUI();
-            onUpdateCallback(); // Initial call to set the correct state
+            onUpdateCallback();
         }
         
         window.initFunctions = {
@@ -494,7 +543,6 @@
                     generateBtn.disabled = !(personFileBase64 && productFiles.length > 0);
                 }
                 
-                // --- MODIFIED --- Pass the validation function as a callback
                 setupModelUpload(screen, checkTryOnValidity);
 
                 addProductBtn.addEventListener('click', () => productImageInput.click());
@@ -502,7 +550,6 @@
                     for (const file of event.target.files) {
                         if (!productFiles.some(p => p.name === file.name)) {
                             const data = await fileToBase64(file);
-                            // Set default view to 'front' for new items
                             productFiles.push({ ...data, view: 'front' });
                         }
                     }
@@ -515,7 +562,6 @@
                     productFiles.forEach((product, index) => {
                         const item = document.createElement('div');
                         item.className = 'product-preview-item aspect-square';
-                        // Add Front/Back selection UI to each product preview
                         item.innerHTML = `
                             <img src="data:image/png;base64,${product.base64}" class="w-full h-full object-cover rounded-md border border-gray-600">
                             <div class="remove-btn" data-index="${index}"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg></div>
@@ -530,14 +576,11 @@
                                 </label>
                             </div>
                         `;
-
                         item.querySelector('.remove-btn').addEventListener('click', (e) => {
                             productFiles.splice(parseInt(e.currentTarget.dataset.index, 10), 1);
                             renderProductPreviews();
                             checkTryOnValidity();
                         });
-
-                        // Add event listener for the new radio buttons
                         item.querySelectorAll('input[name^="view-type"]').forEach(radio => {
                             radio.addEventListener('change', (e) => {
                                 const selectedIndex = parseInt(e.currentTarget.dataset.index, 10);
@@ -545,7 +588,7 @@
                                 if (productFiles[selectedIndex]) {
                                     productFiles[selectedIndex].view = selectedView;
                                 }
-                                renderProductPreviews(); // Re-render to update styles
+                                renderProductPreviews();
                             });
                         });
                         previewsGrid.appendChild(item);
@@ -555,10 +598,7 @@
                 generateBtn.addEventListener('click', async () => {
                     const selectedBodyType = screen.querySelector('input[name="body-type"]:checked').value;
                     const customScene = screen.querySelector('.scene-description').value.trim();
-                    
-                    // Dynamically create product descriptions based on their view
                     const productDescriptions = productFiles.map((p, index) => `- **Image ${index + 2} (Product - ${p.view} view):** This is the **${p.view} view** of a clothing item.`).join('\n');
-
                     const basePrompt = `**Objective: High-Fidelity Identity Transfer for E-Commerce.**\n\n**Input Image Roles:**\n- **Image 1 (Model Reference):** This is the SOLE source for the person's **facial identity**.\n${productDescriptions}\n\n**Critical Execution Mandates:**\n\n1.  **FACE FIDELITY IS PARAMOUNT (Rule #1, Unbreakable):**\n    - Your absolute top priority is to perfectly replicate the face from **Image 1**.\n\n2.  **FLAWLESS PRODUCT REPLICATION & LOGICAL ASSEMBLY (Rule #2, Unbreakable):**\n    - All product items must be rendered with extreme accuracy. Preserve the exact shape, color, texture, branding, logos, and text of each item.\n    - **You MUST assemble the outfit logically based on the provided 'front view' or 'back view' for each product.** If any product is specified as 'back view', you MUST generate an image of the model from behind, wearing the complete outfit appropriately from a rear perspective. If all items are 'front view', generate from the front.\n\n3.  **ADJUSTABLE BODY SHAPE:**\n    - Render the model with **${selectedBodyType}**. The body shape MUST be adjusted to fit this description, while ensuring the clothing fits naturally. The face must remain identical to Image 1.\n\n4.  **TECHNICAL SPECIFICATIONS:**\n    - **Aspect Ratio:** The output image MUST strictly adhere to the aspect ratio of the original model's photo (${personAspectRatio}).\n    - **Scene:** The background must be a clean, modern, and bright minimalist photo studio.\n\n**Negative Prompt (Things to Avoid):**\ngrid photo, collage, cartoon, cgi, 3d, watermark, text, noise, blurry, deformed.\n\n${customScene ? `**Scenario Details:** The model is ${customScene}.` : ''}`;
                     const parts = [{ text: basePrompt }, { inlineData: { mimeType: "image/jpeg", data: personFileBase64 } }];
                     productFiles.forEach(p => parts.push({ inlineData: { mimeType: "image/png", data: p.base64 } }));
@@ -586,7 +626,6 @@
                         const img = new Image();
                         img.onload = () => productAspectRatio = `${img.naturalWidth} / ${img.naturalHeight}`;
                         img.src = URL.createObjectURL(file);
-
                         preview.src = img.src;
                         placeholder.classList.add('hidden');
                         previewContainer.classList.remove('hidden');
@@ -624,7 +663,6 @@
                     generateBtn.disabled = !(personFileBase64 && productFile);
                 };
                 
-                // --- MODIFIED --- Pass the validation function as a callback
                 setupModelUpload(screen, checkCosmeticValidity);
                 
                 productUploadBox.addEventListener('click', () => productInput.click());
@@ -640,7 +678,7 @@
                     }
                 });
 
-                checkCosmeticValidity(); // Initial check
+                checkCosmeticValidity();
 
                 generateBtn.addEventListener('click', () => {
                     const cosmeticDescValue = cosmeticDescription.value.trim();
@@ -648,9 +686,7 @@
                         showErrorModal("Harap isi deskripsi produk kosmetik (misal: lipstik, parfum) untuk hasil terbaik.");
                         return;
                     }
-                    
                     const basePrompt = `**Objective: Cosmetic Application Photoshoot.**\n\n**Task:**\nCreate 4 completely distinct and unique photorealistic close-up shots of the model applying or wearing the cosmetic product, which is a **${cosmeticDescValue}**.\n\n**Critical Rules:**\n1.  **FACE FIDELITY IS PARAMOUNT:** Replicate the model's face from the reference photo with 100% accuracy.\n2.  **FLAWLESS PRODUCT REPLICATION:** The cosmetic product (**${cosmeticDescValue}**), including its packaging, branding, logos, and color, must be replicated with 100% accuracy. Do not change the product.\n3.  **REALISTIC APPLICATION:** The cosmetic should look naturally applied on the model's face.\n4.  **ASPECT RATIO:** The output image MUST strictly adhere to the aspect ratio of the original model's photo (${personAspectRatio}).\n5.  **MAXIMUM VARIETY:** Each of the 4 images must have a different, appealing, and professional angle. Avoid repetitive poses.\n\n**Negative Prompt (Things to Avoid):**\ngrid photo, collage, cartoon, cgi, 3d, watermark, text, noise, blurry, deformed.`;
-                    
                     const parts = [{ text: basePrompt }, { inlineData: { mimeType: "image/jpeg", data: personFileBase64 } }, { inlineData: { mimeType: "image/png", data: productFile } }];
                     const poses = ["Close-up of the lips, with the product being applied.", "A beauty shot of the model smiling, showing the final look.", "A three-quarter view of the face, highlighting the product.", "Model looking into the camera, holding the product near their face."];
                     runGeneration(screen, parts, poses, personAspectRatio);
@@ -659,6 +695,13 @@
         };
 
         async function runGeneration(screen, parts, poses, aspectRatio) {
+            // Pengecekan API Key sebelum generate
+            if (!geminiApiKey) {
+                showErrorModal("API Key belum diatur. Silakan masukkan API Key Anda melalui tombol pengaturan.");
+                apiKeyModal.classList.remove('hidden');
+                return;
+            }
+
             const generateBtn = screen.querySelector('.generate-btn');
             const loading = screen.querySelector('.loading');
             const outputPlaceholder = screen.querySelector('.output-placeholder');
@@ -677,14 +720,8 @@
                 const finalParts = [{ text: finalPrompt }, ...parts.slice(1)];
                 const payload = { contents: [{ parts: finalParts }], generationConfig: { responseModalities: ['IMAGE'] } };
                 
-                // API Key sudah dimasukkan di sini
-                const apiKey = "AIzaSyCHlSITo7e3wM56zFQIeJhQusUEoxBEwU0"; 
-                
-                if (apiKey === "MASUKKAN_API_KEY_ANDA_DI_SINI") {
-                    throw new Error("API Key belum dimasukkan. Harap edit file HTML dan masukkan API Key Anda.");
-                }
-
-                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image-preview:generateContent?key=${apiKey}`;
+                // Gunakan API Key dari variabel yang disimpan
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image-preview:generateContent?key=${geminiApiKey}`;
                 const response = await fetchWithRetry(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
                 
                 if (!response.ok) {
@@ -693,7 +730,7 @@
                         const errorData = await response.json();
                         errorText = errorData.error?.message || errorText; 
                         if (errorData.error.code === 400) {
-                             errorText += " Kemungkinan API Key Anda tidak valid atau salah."
+                             errorText += " Kemungkinan API Key Anda tidak valid, salah, atau kuotanya habis."
                         }
                     } catch (e) { /* abaikan jika json parse gagal */ }
                     throw new Error(errorText);
@@ -760,9 +797,12 @@
                 previewModal.classList.add('hidden');
             }
         });
-        document.addEventListener('DOMContentLoaded', loadModelFromStorage);
+        
+        // Panggil fungsi-fungsi inisialisasi saat halaman dimuat
+        document.addEventListener('DOMContentLoaded', () => {
+            loadAndCheckApiKey();
+            loadModelFromStorage();
+        });
     </script>
 </body>
 </html>
-
-
